@@ -1,5 +1,5 @@
 # Wave Spam Booster
 
-Manual Wave input timing assistance for Geometry Dash 2.2091 and Geode 6.1.0.
+Wave input helper for Geometry Dash 2.2091 and Geode 6.1.0.
 
-The mod forwards only physical Jump press/release edges. It does not generate extra taps or change Wave direction. All timing assistance is disabled by default.
+Optional Auto Spam repeats Jump while the physical control is held in Wave mode, up to the configured Max CPS (1–30). Auto Spam and the master switch are off by default. The helper does not change Wave direction.

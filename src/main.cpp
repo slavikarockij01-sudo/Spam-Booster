@@ -36,14 +36,27 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         std::deque<PendingInput> pending;
         bool physicalDown = false;
         bool outputDown = false;
+        bool spamActive = false;
         float clock = 0.0f;
+        float nextSpamEdge = 0.0f;
     };
+
+    bool assistanceEnabled() const {
+        auto* mod = Mod::get();
+        return mod->getSettingValue<bool>("enabled") &&
+            mod->getSettingValue<bool>("wave-assist") &&
+            m_isDart;
+    }
+
+    float spamEdgeInterval() const {
+        float cps = static_cast<float>(Mod::get()->getSettingValue<double>("max-cps"));
+        cps = clampFinite(cps, 1.0f, 30.0f, 12.0f);
+        return 0.5f / cps;
+    }
 
     float effectiveDelay(bool isRelease) const {
         auto* mod = Mod::get();
-        if (!mod->getSettingValue<bool>("enabled") ||
-            !mod->getSettingValue<bool>("wave-assist") ||
-            !m_isDart) {
+        if (!assistanceEnabled()) {
             return 0.0f;
         }
 
@@ -54,8 +67,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         float precision = static_cast<float>(mod->getSettingValue<double>("input-precision"));
         float multiplier = static_cast<float>(mod->getSettingValue<double>("spam-multiplier"));
 
-        // Profiles provide a stable baseline. The multiplier changes responsiveness,
-        // not the number of generated taps.
+        // Profiles provide a stable baseline for physical-input timing.
         multiplier *= selectedProfileMultiplier();
         multiplier = clampFinite(multiplier, 0.5f, 5.0f, 1.0f);
         precision = clampFinite(precision, 0.0f, 30.0f, 0.0f);
@@ -99,27 +111,54 @@ class $modify(SpamHelperPlayer, PlayerObject) {
     }
 
     bool pushButton(PlayerButton button) {
-        if (button != PlayerButton::Jump || g_forwardingInput ||
-            !Mod::get()->getSettingValue<bool>("enabled") ||
-            !Mod::get()->getSettingValue<bool>("wave-assist") ||
-            !m_isDart) {
+        if (button != PlayerButton::Jump || g_forwardingInput) {
             return PlayerObject::pushButton(button);
         }
 
+        const bool wasDown = m_fields->physicalDown;
         m_fields->physicalDown = true;
+
+        if (!assistanceEnabled()) {
+            m_fields->outputDown = true;
+            return PlayerObject::pushButton(button);
+        }
+
+        auto* mod = Mod::get();
+        if (mod->getSettingValue<bool>("auto-spam")) {
+            if (wasDown)
+                return true;
+
+            m_fields->pending.clear();
+            m_fields->spamActive = true;
+            forwardInput(true);
+            m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+            return true;
+        }
+
+        m_fields->spamActive = false;
         enqueueOrForward(true);
         return true;
     }
 
     bool releaseButton(PlayerButton button) {
-        if (button != PlayerButton::Jump || g_forwardingInput ||
-            !Mod::get()->getSettingValue<bool>("enabled") ||
-            !Mod::get()->getSettingValue<bool>("wave-assist") ||
-            !m_isDart) {
+        if (button != PlayerButton::Jump || g_forwardingInput) {
             return PlayerObject::releaseButton(button);
         }
 
         m_fields->physicalDown = false;
+        if (!assistanceEnabled()) {
+            m_fields->outputDown = false;
+            return PlayerObject::releaseButton(button);
+        }
+
+        if (Mod::get()->getSettingValue<bool>("auto-spam")) {
+            m_fields->pending.clear();
+            m_fields->spamActive = false;
+            forwardInput(false);
+            return true;
+        }
+
+        m_fields->spamActive = false;
         enqueueOrForward(false);
         return true;
     }
@@ -130,6 +169,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             m_fields->pending.clear();
             m_fields->physicalDown = false;
             m_fields->outputDown = false;
+            m_fields->spamActive = false;
         }
     }
 
@@ -141,12 +181,38 @@ class $modify(SpamHelperPlayer, PlayerObject) {
 
         m_fields->clock += dt;
 
-        if (!Mod::get()->getSettingValue<bool>("enabled") ||
-            !Mod::get()->getSettingValue<bool>("wave-assist") ||
-            !m_isDart) {
+        const bool assistEnabled = assistanceEnabled();
+        const bool autoSpam = assistEnabled &&
+            Mod::get()->getSettingValue<bool>("auto-spam");
+
+        if (autoSpam) {
             m_fields->pending.clear();
-            // If the assist was disabled while holding, leave the game input
-            // in the same state as the physical input.
+            if (!m_fields->physicalDown) {
+                m_fields->spamActive = false;
+                if (m_fields->outputDown)
+                    forwardInput(false);
+                return;
+            }
+
+            if (!m_fields->spamActive) {
+                m_fields->spamActive = true;
+                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+                if (!m_fields->outputDown)
+                    forwardInput(true);
+            } else if (m_fields->clock >= m_fields->nextSpamEdge) {
+                forwardInput(!m_fields->outputDown);
+                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+            }
+            return;
+        }
+
+        if (m_fields->spamActive) {
+            m_fields->spamActive = false;
+            m_fields->pending.clear();
+        }
+
+        if (!assistEnabled) {
+            m_fields->pending.clear();
             if (m_fields->outputDown != m_fields->physicalDown)
                 forwardInput(m_fields->physicalDown);
             return;
@@ -162,5 +228,5 @@ class $modify(SpamHelperPlayer, PlayerObject) {
 };
 
 $on_mod(Loaded) {
-    log::info("Wave Spam Booster loaded: physical-input timing assist only");
+    log::info("Wave Spam Booster loaded");
 }

@@ -8,9 +8,9 @@
     },
     "id": "mfkr0001.wave-spam-booster",
     "name": "Wave Spam Booster",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "developer": "mfkr0001",
-    "description": "Manual Wave input timing assistance; never generates extra taps.",
+    "description": "Optional Wave-only Jump repeat helper with a configurable CPS cap.",
     "settings": {
         "general-title": {
             "type": "title",
@@ -25,8 +25,31 @@
         "wave-assist": {
             "type": "bool",
             "name": "Wave Assist",
-            "description": "Apply the timing controls only while the player is in Wave mode.",
+            "description": "Apply the helper only while the player is in Wave mode.",
             "default": true,
+            "enable-if": "enabled"
+        },
+        "auto-spam": {
+            "type": "bool",
+            "name": "Auto Spam",
+            "description": "While holding Jump in Wave mode, automatically repeat press/release input up to the selected CPS.",
+            "default": false,
+            "enable-if": "enabled"
+        },
+        "max-cps": {
+            "type": "float",
+            "name": "Max CPS",
+            "description": "Maximum automatic Jump clicks per second while Auto Spam is active (1–30).",
+            "default": 12.0,
+            "min": 1.0,
+            "max": 30.0,
+            "control": {
+                "arrows": true,
+                "arrow-step": 1.0,
+                "slider": true,
+                "slider-step": 1.0,
+                "input": false
+            },
             "enable-if": "enabled"
         },
         "profile": {
@@ -48,7 +71,7 @@
         "spam-multiplier": {
             "type": "float",
             "name": "Spam Multiplier",
-            "description": "Responsiveness multiplier for genuine physical input edges. It changes timing precision only; it does not create taps.",
+            "description": "Responsiveness multiplier for physical input timing when Auto Spam is off.",
             "default": 1.0,
             "min": 0.5,
             "max": 5.0,
@@ -64,7 +87,7 @@
         "input-precision": {
             "type": "float",
             "name": "Input Precision",
-            "description": "Additional timing window in milliseconds. Higher values smooth very close input edges; multiplier scales this window.",
+            "description": "Additional timing window for physical input in milliseconds. Used when Auto Spam is off.",
             "default": 2.0,
             "min": 0.0,
             "max": 30.0,
@@ -87,7 +110,7 @@
         "input-delay": {
             "type": "float",
             "name": "Input Delay",
-            "description": "Base delay for forwarding physical Jump edges, in milliseconds (0–100 ms).",
+            "description": "Base delay for forwarding physical Jump edges, in milliseconds (0–100 ms). Used when Auto Spam is off.",
             "default": 0.0,
             "min": 0.0,
             "max": 100.0,
