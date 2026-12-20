@@ -48,10 +48,12 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             m_isDart;
     }
 
-    float spamEdgeInterval() const {
+    float spamEdgeInterval(bool buttonDown) const {
         float cps = static_cast<float>(Mod::get()->getSettingValue<double>("max-cps"));
         cps = clampFinite(cps, 1.0f, 30.0f, 12.0f);
-        return 0.5f / cps;
+        float pressRatio = static_cast<float>(Mod::get()->getSettingValue<double>("press-ratio"));
+        pressRatio = clampFinite(pressRatio, 0.1f, 0.9f, 0.5f);
+        return (buttonDown ? pressRatio : 1.0f - pressRatio) / cps;
     }
 
     float effectiveDelay(bool isRelease) const {
@@ -131,7 +133,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             m_fields->pending.clear();
             m_fields->spamActive = true;
             forwardInput(true);
-            m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+            m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval(true);
             return true;
         }
 
@@ -196,12 +198,13 @@ class $modify(SpamHelperPlayer, PlayerObject) {
 
             if (!m_fields->spamActive) {
                 m_fields->spamActive = true;
-                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval(true);
                 if (!m_fields->outputDown)
                     forwardInput(true);
             } else if (m_fields->clock >= m_fields->nextSpamEdge) {
-                forwardInput(!m_fields->outputDown);
-                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval();
+                const bool nextDown = !m_fields->outputDown;
+                forwardInput(nextDown);
+                m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval(nextDown);
             }
             return;
         }
@@ -209,6 +212,8 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         if (m_fields->spamActive) {
             m_fields->spamActive = false;
             m_fields->pending.clear();
+            if (m_fields->outputDown != m_fields->physicalDown)
+                forwardInput(m_fields->physicalDown);
         }
 
         if (!assistEnabled) {

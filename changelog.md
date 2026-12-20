@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0
+- Added a Wave-themed mod icon (`logo.png`, with editable `logo.svg` source).
+- Added configurable press/release timing ratio for Auto Spam without exceeding Max CPS.
+
 ## 1.2.0
 - Added optional Wave-only automatic Jump repeat while the physical control is held.
 - Added configurable Max CPS (1–30); Auto Spam is off by default.
