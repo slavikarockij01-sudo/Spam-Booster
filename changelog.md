@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+- Added Hold and Toggle activation modes for Auto Spam.
+- Toggle mode resets when leaving Wave or disabling the helper.
+
 ## 1.3.0
 - Added a Wave-themed mod icon (`logo.png`, with editable `logo.svg` source).
 - Added configurable press/release timing ratio for Auto Spam without exceeding Max CPS.

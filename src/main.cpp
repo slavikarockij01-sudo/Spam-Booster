@@ -37,6 +37,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         bool physicalDown = false;
         bool outputDown = false;
         bool spamActive = false;
+        bool spamLatched = false;
         float clock = 0.0f;
         float nextSpamEdge = 0.0f;
     };
@@ -46,6 +47,10 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         return mod->getSettingValue<bool>("enabled") &&
             mod->getSettingValue<bool>("wave-assist") &&
             m_isDart;
+    }
+
+    bool toggleActivation() const {
+        return Mod::get()->getSettingValue<std::string>("activation-mode") == "Toggle";
     }
 
     float spamEdgeInterval(bool buttonDown) const {
@@ -130,6 +135,19 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             if (wasDown)
                 return true;
 
+            if (toggleActivation()) {
+                m_fields->spamLatched = !m_fields->spamLatched;
+                m_fields->pending.clear();
+                m_fields->spamActive = m_fields->spamLatched;
+                if (m_fields->spamLatched) {
+                    forwardInput(true);
+                    m_fields->nextSpamEdge = m_fields->clock + spamEdgeInterval(true);
+                } else {
+                    forwardInput(false);
+                }
+                return true;
+            }
+
             m_fields->pending.clear();
             m_fields->spamActive = true;
             forwardInput(true);
@@ -154,6 +172,9 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         }
 
         if (Mod::get()->getSettingValue<bool>("auto-spam")) {
+            if (toggleActivation())
+                return true;
+
             m_fields->pending.clear();
             m_fields->spamActive = false;
             forwardInput(false);
@@ -172,6 +193,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             m_fields->physicalDown = false;
             m_fields->outputDown = false;
             m_fields->spamActive = false;
+            m_fields->spamLatched = false;
         }
     }
 
@@ -188,8 +210,14 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             Mod::get()->getSettingValue<bool>("auto-spam");
 
         if (autoSpam) {
+            const bool toggleMode = toggleActivation();
+            if (!toggleMode)
+                m_fields->spamLatched = false;
+            const bool spamRequested = toggleMode
+                ? m_fields->spamLatched
+                : m_fields->physicalDown;
             m_fields->pending.clear();
-            if (!m_fields->physicalDown) {
+            if (!spamRequested) {
                 m_fields->spamActive = false;
                 if (m_fields->outputDown)
                     forwardInput(false);
@@ -209,6 +237,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
             return;
         }
 
+        m_fields->spamLatched = false;
         if (m_fields->spamActive) {
             m_fields->spamActive = false;
             m_fields->pending.clear();
@@ -217,6 +246,7 @@ class $modify(SpamHelperPlayer, PlayerObject) {
         }
 
         if (!assistEnabled) {
+            m_fields->spamLatched = false;
             m_fields->pending.clear();
             if (m_fields->outputDown != m_fields->physicalDown)
                 forwardInput(m_fields->physicalDown);

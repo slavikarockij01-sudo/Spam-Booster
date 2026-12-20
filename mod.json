@@ -8,7 +8,7 @@
     },
     "id": "mfkr0001.wave-spam-booster",
     "name": "Wave Spam Booster",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "developer": "mfkr0001",
     "description": "Optional Wave-only Jump repeat helper with a configurable CPS cap.",
     "settings": {
@@ -34,6 +34,17 @@
             "name": "Auto Spam",
             "description": "While holding Jump in Wave mode, automatically repeat press/release input up to the selected CPS.",
             "default": false,
+            "enable-if": "enabled"
+        },
+        "activation-mode": {
+            "type": "string",
+            "name": "Activation Mode",
+            "description": "Hold repeats only while Jump is held. Toggle switches repeating on/off with each Jump press.",
+            "default": "Hold",
+            "one-of": [
+                "Hold",
+                "Toggle"
+            ],
             "enable-if": "enabled"
         },
         "max-cps": {
